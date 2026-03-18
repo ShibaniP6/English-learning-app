@@ -1,6 +1,8 @@
 import { TutorResponse } from '../types/conversation';
 
-const BASE_URL = 'https://grandma-english.onrender.com';
+const BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ||
+  'https://grandma-english.onrender.com';
 
 export async function sendVoiceMessage(
   audioUri: string,
@@ -12,18 +14,24 @@ export async function sendVoiceMessage(
   formData.append('audio', {
     uri: audioUri,
     name: 'recording.m4a',
-    type: 'audio/mp4',
+    type: 'audio/mp4', // important for iOS
   } as any);
 
-  const response = await fetch(`${BASE_URL}/voice-chat`, {
-    method: 'POST',
-    body: formData,
-  });
+  try {
+    const response = await fetch(`${BASE_URL}/voice-chat`, {
+      method: 'POST',
+      body: formData,
+    });
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || 'Failed to get voice response from server');
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('API ERROR:', text);
+      throw new Error(text || 'Failed to get voice response from server');
+    }
+
+    return response.json();
+  } catch (error) {
+    console.error('NETWORK ERROR:', error);
+    throw error;
   }
-
-  return response.json();
 }
